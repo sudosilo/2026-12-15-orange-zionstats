@@ -1,0 +1,31 @@
+name: daily city record
+on:
+  schedule:
+    - cron: '30 23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: daily
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: statistics and report
+        run: node scripts/daily.mjs
+      - name: screenshot
+        continue-on-error: true
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node scripts/shot.mjs
+      - name: commit
+        run: |
+          git config user.name "zion-recorder"
+          git config user.email "zion-recorder@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "daily record $(date -u +%F)"
+          git push
